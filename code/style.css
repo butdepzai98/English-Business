@@ -1036,6 +1036,7 @@ select:focus-visible { outline: 2px solid #2b6cc4; outline-offset: 1px; }
   .shadow-start { width: 100%; min-height: 50px; }
   .shadow-live { display: grid; grid-template-columns: repeat(2, 1fr); }
   .shadow-live .btn { padding: 11px 8px; white-space: nowrap; }
+  .shadow-live .btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .shadow-transcript-btn { min-height: 46px; }
   .shadow-transcript { font-size: 17px; }
   select { min-height: 44px; font-size: 16px; }

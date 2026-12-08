@@ -417,8 +417,9 @@ function trainHtml({ lesson, media, turns, speakers, defaultRole, listens, hardK
       <div class="shadow-actions">
         <button class="btn btn-primary shadow-start" data-act="shadow-start">▶ Start</button>
         <div class="shadow-live">
-          <button class="btn" data-act="shadow-replay" disabled>↺ Replay</button>
+          <button class="btn" data-act="shadow-prev" disabled>◀ Prev sentence</button>
           <button class="btn" data-act="shadow-next" disabled>Next sentence ▶</button>
+          <button class="btn" data-act="shadow-replay" disabled>↺ Replay</button>
           <button class="btn" data-act="shadow-pause" disabled>⏸ Pause</button>
           <button class="btn" data-act="shadow-stop" disabled>■ End</button>
         </div>
@@ -426,7 +427,7 @@ function trainHtml({ lesson, media, turns, speakers, defaultRole, listens, hardK
       <div id="shadowStatus" class="status-line shadow-status">Sẵn sàng.</div>
       <button class="btn shadow-transcript-btn" data-act="shadow-transcript" aria-expanded="false" disabled>👁 Show transcript</button>
       <div id="shadowTranscript" class="shadow-transcript hidden"></div>
-      <p class="step-note">Thời gian nói = độ dài câu × hệ số đã chọn. <strong>Pause</strong> để nghỉ, <strong>Next sentence</strong> để sang câu sau, <strong>End</strong> để thoát. Phím <kbd>Space</kbd> = Next sentence, <kbd>Esc</kbd> = End.</p>
+      <p class="step-note">Thời gian nói = độ dài câu × hệ số đã chọn. <strong>Pause</strong> để nghỉ, <strong>Prev sentence</strong> / <strong>Next sentence</strong> để đổi câu, <strong>End</strong> để thoát. Phím <kbd>Space</kbd> = Next sentence, <kbd>Esc</kbd> = End.</p>
     </section>
 
     <section class="step-card step-reflex">
@@ -520,6 +521,7 @@ function handleTrainClick(event) {
       break;
     }
     case "shadow-start": target.blur(); runShadow(); break;
+    case "shadow-prev": shadowCommand("prev"); break;
     case "shadow-next": shadowCommand("next"); break;
     case "shadow-replay": shadowCommand("replay"); break;
     case "shadow-pause": setShadowPaused(!train.paused); break;
@@ -597,6 +599,7 @@ function setShadowPaused(on) {
 // "Câu tiếp" / "Nghe lại": work at any moment, even while the sentence is still playing.
 function shadowCommand(command) {
   if (train.mode !== "shadow") return;
+  if (command === "prev" && train.shadowIndex <= 0) return;   // already on the first sentence
   if (train.paused) {
     train.paused = false;
     updatePauseButton();
@@ -641,12 +644,16 @@ async function runShadow() {
   const together = document.getElementById("shadowStyle").value === "together";
   const pace = document.getElementById("shadowPace").value;   // fast | normal | slow | manual
 
-  for (let i = 0; i < train.turns.length; i += 1) {
+  let i = 0;
+  while (i < train.turns.length) {
     const turn = train.turns[i];
     const where = `Câu ${i + 1}/${train.turns.length}`;
+    let step = 1;                      // +1 = on to the next sentence, -1 = back to the previous one
     train.shadowIndex = i;
     renderShadowTranscript();
     setShadowTranscriptOpen(false);   // hidden by default: peeking is a choice for each sentence
+    const prevBtn = document.querySelector('[data-act="shadow-prev"]');
+    if (prevBtn) prevBtn.disabled = i === 0;
 
     let rep = 1;
     while (rep <= reps) {
@@ -670,9 +677,11 @@ async function runShadow() {
       }
 
       if (signal === "next") break;      // on to the next sentence
+      if (signal === "prev") { step = -1; break; }
       if (signal === "replay") continue; // same round again
       rep += 1;
     }
+    i = Math.max(0, i + step);
   }
   train.mode = "idle";
   setShadowLive(false);
